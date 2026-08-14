@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>dudi - 100 web games</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+        body { min-height: 100vh; background: #1a1a2e; transition: background 0.5s; display: flex; flex-direction: column; color: #fff; }
+        :root { --bg-url: url('https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1600'); }
+        body.custom-bg { background: var(--bg-url) center/cover fixed; }
+        body.custom-bg::before { content: ''; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: -1; }
+        header { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); border-bottom: 2px solid #e94560; flex-wrap: wrap; z-index: 10; }
+        .logo { font-size: 1.8rem; font-weight: 900; color: #e94560; letter-spacing: 2px; text-shadow: 0 0 20px #e94560aa; }
+        .logo span { color: #fff; }
+        .user-panel { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .user-panel input, .user-panel button { padding: 6px 12px; border: none; border-radius: 30px; font-size: 0.85rem; }
+        .user-panel input { background: #2d2d44; color: #fff; outline: 1px solid #555; width: 120px; }
+        .user-panel input:focus { outline: 2px solid #e94560; }
+        .btn { background: #e94560; color: #fff; cursor: pointer; font-weight: 600; transition: 0.2s; border: none; }
+        .btn:hover { background: #c73652; transform: scale(1.03); }
+        .btn-outline { background: transparent; outline: 1px solid #e94560; }
+        .btn-outline:hover { background: #e94560; }
+        .user-status { font-size: 0.8rem; color: #aaa; }
+        .user-status strong { color: #e94560; }
+        .controls { display: flex; gap: 15px; padding: 12px 20px; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); flex-wrap: wrap; align-items: center; z-index: 10; }
+        .controls label { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+        .controls input[type="color"] { width: 32px; height: 32px; border: none; border-radius: 50%; cursor: pointer; }
+        .controls input[type="file"] { display: none; }
+        .file-label { background: #2d2d44; padding: 6px 14px; border-radius: 30px; cursor: pointer; font-size: 0.8rem; }
+        .file-label:hover { background: #3d3d5c; }
+        .games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; padding: 20px; flex: 1; }
+        .game-card { background: rgba(30,30,50,0.85); backdrop-filter: blur(4px); border-radius: 14px; padding: 12px; text-align: center; border: 1px solid #444; transition: 0.3s; cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,0.6); }
+        .game-card:hover { transform: translateY(-5px); border-color: #e94560; box-shadow: 0 10px 24px #e9456044; }
+        .game-card .icon { font-size: 2.8rem; margin-bottom: 4px; display: block; }
+        .game-card h3 { font-size: 0.9rem; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .game-card .badge { font-size: 0.55rem; background: #2d2d44; padding: 2px 8px; border-radius: 12px; display: inline-block; margin-top: 3px; color: #aaa; }
+        .add-game-area { padding: 12px 20px; background: rgba(0,0,0,0.5); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; border-top: 1px solid #333; z-index: 10; }
+        .add-game-area input, .add-game-area button { padding: 6px 12px; border-radius: 30px; border: none; font-size: 0.8rem; }
+        .add-game-area input { background: #2d2d44; color: #fff; flex: 1; min-width: 100px; }
+        .add-game-area input::placeholder { color: #888; }
+        #progressDisplay { position: fixed; bottom: 15px; right: 15px; background: #0f0f1aee; padding: 6px 16px; border-radius: 30px; border-left: 4px solid #e94560; font-size: 0.75rem; backdrop-filter: blur(4px); z-index: 999; pointer-events: none; }
+        @media (max-width: 600px) { header { flex-direction: column; gap: 6px; } .games-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; padding: 12px; } .game-card .icon { font-size: 2.2rem; } }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">dudi<span>.games</span></div>
+        <div class="user-panel">
+            <input type="text" id="loginInput" placeholder="Username" value="Player1">
+            <button class="btn" id="loginBtn">Login</button>
+            <button class="btn btn-outline" id="logoutBtn">Logout</button>
+            <span class="user-status">▶ <strong id="currentUser">guest</strong></span>
+        </div>
+    </header>
+    <div class="controls">
+        <label>🎨 Color: <input type="color" id="bgColorPicker" value="#1a1a2e"></label>
+        <label>🖼️ Image: <span class="file-label" onclick="document.getElementById('bgFileInput').click()">Choose</span><input type="file" id="bgFileInput" accept="image/*"></label>
+        <button class="btn" id="resetBgBtn">Reset</button>
+        <span style="font-size:0.7rem;color:#888;">(saved)</span>
+    </div>
+    <div class="games-grid" id="gamesGrid"></div>
+    <div class="add-game-area">
+        <input type="text" id="gameNameInput" placeholder="Game name">
+        <input type="text" id="gameUrlInput" placeholder="URL">
+        <input type="text" id="gameIconInput" placeholder="Icon" value="🎮">
+        <button class="btn" id="addGameBtn">➕ Add</button>
+        <span style="font-size:0.6rem;color:#888;">(opens in new tab)</span>
+    </div>
+    <div id="progressDisplay">📁 Progress saved</div>
+    <script>
+        (function() {
+            'use strict';
+            const STORAGE_KEY = 'dudi_user_data';
+            const GAMES_KEY = 'dudi_games_list';
+            const LOG_KEY = 'dudi_progress_log';
+            const defaultGames = [
+                {id:'w1',name:'Flappy Bird',url:'https://flappybird.io/',icon:'🐦'},
+                {id:'w2',name:'2048',url:'https://play2048.co/',icon:'🧩'},
+                {id:'w3',name:'Tetris',url:'https://tetris.com/play-tetris',icon:'🔲'},
+                {id:'w4',name:'Slither.io',url:'https://slither.io/',icon:'🐍'},
+                {id:'w5',name:'Paper.io',url:'https://paper.io/',icon:'📄'},
+                {id:'w6',name:'Moto X3M',url:'https://www.crazygames.com/game/moto-x3m',icon:'🏍️'},
+                {id:'w7',name:'Shell Shockers',url:'https://www.crazygames.com/game/shell-shockers',icon:'🥚'},
+                {id:'w8',name:'Venge.io',url:'https://venge.io/',icon:'🔫'},
+                {id:'w9',name:'Surviv.io',url:'https://surviv.io/',icon:'🎯'},
+                {id:'w10',name:'ZombsRoyale.io',url:'https://zombsroyale.io/',icon:'💀'},
+                {id:'w11',name:'Krunker.io',url:'https://krunker.io/',icon:'🔫'},
+                {id:'w12',name:'Skribbl.io',url:'https://skribbl.io/',icon:'✏️'},
+                {id:'w13',name:'Gartic Phone',url:'https://garticphone.com/',icon:'📞'},
+                {id:'w14',name:'Chess',url:'https://www.chess.com/play/computer',icon:'♟️'},
+                {id:'w15',name:'Checkers',url:'https://www.crazygames.com/game/checkers',icon:'🏁'},
+                {id:'w16',name:'Solitaire',url:'https://www.solitaire.com/',icon:'🃏'},
+                {id:'w17',name:'Mahjong',url:'https://www.crazygames.com/game/mahjong',icon:'🀄'},
+                {id:'w18',name:'Bubble Shooter',url:'https://www.bubbleshooter.com/',icon:'💭'},
+                {id:'w19',name:'Cut the Rope',url:'https://www.crazygames.com/game/cut-the-rope',icon:'✂️'},
+                {id:'w20',name:'Subway Surfers',url:'https://www.crazygames.com/game/subway-surfers',icon:'🏃'},
+                {id:'w21',name:'Temple Run',url:'https://www.crazygames.com/game/temple-run',icon:'🏃'},
+                {id:'w22',name:'Angry Birds',url:'https://www.crazygames.com/game/angry-birds',icon:'🐦'},
+                {id:'w23',name:'Candy Crush',url:'https://www.crazygames.com/game/candy-crush',icon:'🍬'},
+                {id:'w24',name:'Farmville',url:'https://www.crazygames.com/game/farmville',icon:'🌾'},
+                {id:'w25',name:'Clash of Clans',url:'https://www.crazygames.com/game/clash-of-clans',icon:'⚔️'},
+                {id:'w26',name:'Boom Beach',url:'https://www.crazygames.com/game/boom-beach',icon:'🏖️'},
+                {id:'w27',name:'Hay Day',url:'https://www.crazygames.com/game/hay-day',icon:'🚜'},
+                {id:'w28',name:'Dragon City',url:'https://www.crazygames.com/game/dragon-city',icon:'🐉'},
+                {id:'w29',name:'8 Ball Pool',url:'https://www.crazygames.com/game/8-ball-pool',icon:'🎱'},
+                {id:'w30',name:'Golf Clash',url:'https://www.crazygames.com/game/golf-clash',icon:'⛳'},
+                {id:'w31',name:'Bowling King',url:'https://www.crazygames.com/game/bowling-king',icon:'🎳'},
+                {id:'w32',name:'Tennis Clash',url:'https://www.crazygames.com/game/tennis-clash',icon:'🎾'},
+                {id:'w33',name:'Soccer Stars',url:'https://www.crazygames.com/game/soccer-stars',icon:'⚽'},
+                {id:'w34',name:'Basketball Stars',url:'https://www.crazygames.com/game/basketball-stars',icon:'🏀'},
+                {id:'w35',name:'Baseball 9',url:'https://www.crazygames.com/game/baseball-9',icon:'⚾'},
+                {id:'w36',name:'Boxing Star',url:'https://www.crazygames.com/game/boxing-star',icon:'🥊'},
+                {id:'w37',name:'MMA Fighting',url:'https://www.crazygames.com/game/mma-fighting',icon:'🥋'},
+                {id:'w38',name:'Wrestling',url:'https://www.crazygames.com/game/wrestling',icon:'🤼'},
+                {id:'w39',name:'Skateboard',url:'https://www.crazygames.com/game/skateboard',icon:'🛹'},
+                {id:'w40',name:'BMX',url:'https://www.crazygames.com/game/bmx',icon:'🚲'},
+                {id:'w41',name:'Surfing',url:'https://www.crazygames.com/game/surfing',icon:'🏄'},
+                {id:'w42',name:'Skiing',url:'https://www.crazygames.com/game/skiing',icon:'⛷️'},
+                {id:'w43',name:'Snowboarding',url:'https://www.crazygames.com/game/snowboarding',icon:'🏂'},
+                {id:'w44',name:'Parkour',url:'https://www.crazygames.com/game/parkour',icon:'🏃'},
+                {id:'w45',name:'Free Running',url:'https://www.crazygames.com/game/free-running',icon:'🏃'},
+                {id:'w46',name:'Stickman',url:'https://www.crazygames.com/game/stickman',icon:'🧍'},
+                {id:'w47',name:'Ragdoll',url:'https://www.crazygames.com/game/ragdoll',icon:'🧸'},
+                {id:'w48',name:'Physics',url:'https://www.crazygames.com/game/physics',icon:'⚛️'},
+                {id:'w49',name:'Puzzle',url:'https://www.crazygames.com/game/puzzle',icon:'🧩'},
+                {id:'w50',name:'Word Search',url:'https://www.crazygames.com/game/word-search',icon:'🔍'},
+                {id:'w51',name:'Crossword',url:'https://www.crazygames.com/game/crossword',icon:'📝'},
+                {id:'w52',name:'Sudoku',url:'https://www.crazygames.com/game/sudoku',icon:'🔢'},
+                {id:'w53',name:'Minesweeper',url:'https://www.crazygames.com/game/minesweeper',icon:'💣'},
+                {id:'w54',name:'Snake',url:'https://www.crazygames.com/game/snake',icon:'🐍'},
+                {id:'w55',name:'Pong',url:'https://www.crazygames.com/game/pong',icon:'🏓'},
+                {id:'w56',name:'Breakout',url:'https://www.crazygames.com/game/breakout',icon:'🧱'},
+                {id:'w57',name:'Space Invaders',url:'https://www.crazygames.com/game/space-invaders',icon:'👾'},
+                {id:'w58',name:'Pac-Man',url:'https://www.crazygames.com/game/pac-man',icon:'🍒'},
+                {id:'w59',name:'Donkey Kong',url:'https://www.crazygames.com/game/donkey-kong',icon:'🦍'},
+                {id:'w60',name:'Frogger',url:'https://www.crazygames.com/game/frogger',icon:'🐸'},
+                {id:'w61',name:'Galaga',url:'https://www.crazygames.com/game/galaga',icon:'🚀'},
+                {id:'w62',name:'Dig Dug',url:'https://www.crazygames.com/game/dig-dug',icon:'⛏️'},
+                {id:'w63',name:'Q*bert',url:'https://www.crazygames.com/game/qbert',icon:'🔶'},
+                {id:'w64',name:'Centipede',url:'https://www.crazygames.com/game/centipede',icon:'🐛'},
+                {id:'w65',name:'Asteroids',url:'https://www.crazygames.com/game/asteroids',icon:'☄️'},
+                {id:'w66',name:'Missile Command',url:'https://www.crazygames.com/game/missile-command',icon:'🚀'},
+                {id:'w67',name:'Battlezone',url:'https://www.crazygames.com/game/battlezone',icon:'🎮'},
+                {id:'w68',name:'Defender',url:'https://www.crazygames.com/game/defender',icon:'🛡️'},
+                {id:'w69',name:'Joust',url:'https://www.crazygames.com/game/joust',icon:'🐦'},
+                {id:'w70',name:'Paperboy',url:'https://www.crazygames.com/game/paperboy',icon:'📰'},
+                {id:'w71',name:'Rampage',url:'https://www.crazygames.com/game/rampage',icon:'🦍'},
+                {id:'w72',name:'Double Dragon',url:'https://www.crazygames.com/game/double-dragon',icon:'🐉'},
+                {id:'w73',name:'Street Fighter',url:'https://www.crazygames.com/game/street-fighter',icon:'🥋'},
+                {id:'w74',name:'Mortal Kombat',url:'https://www.crazygames.com/game/mortal-kombat',icon:'💀'},
+                {id:'w75',name:'Sonic',url:'https://www.crazygames.com/game/sonic',icon:'🦔'},
+                {id:'w76',name:'Mario',url:'https://www.crazygames.com/game/mario',icon:'🍄'},
+                {id:'w77',name:'Zelda',url:'https://www.crazygames.com/game/zelda',icon:'🗡️'},
+                {id:'w78',name:'Pokemon',url:'https://www.crazygames.com/game/pokemon',icon:'⚡'},
+                {id:'w79',name:'Final Fantasy',url:'https://www.crazygames.com/game/final-fantasy',icon:'⚔️'},
+                {id:'w80',name:'Dragon Quest',url:'https://www.crazygames.com/game/dragon-quest',icon:'🐉'},
+                {id:'w81',name:'Kingdom Rush',url:'https://www.crazygames.com/game/kingdom-rush',icon:'🏰'},
+                {id:'w82',name:'Bloons TD',url:'https://www.crazygames.com/game/bloons-td',icon:'🎈'},
+                {id:'w83',name:'Plants vs Zombies',url:'https://www.crazygames.com/game/plants-vs-zombies',icon:'🌻'},
+                {id:'w84',name:'Candy Box',url:'https://www.crazygames.com/game/candy-box',icon:'📦'},
+                {id:'w85',name:'A Dark Room',url:'https://www.crazygames.com/game/a-dark-room',icon:'🕯️'},
+                {id:'w86',name:'Universal Paperclips',url:'https://www.crazygames.com/game/universal-paperclips',icon:'📎'},
+                {id:'w87',name:'Cookie Clicker',url:'https://www.crazygames.com/game/cookie-clicker',icon:'🍪'},
+                {id:'w88',name:'Adventure Capitalist',url:'https://www.crazygames.com/game/adventure-capitalist',icon:'💵'},
+                {id:'w89',name:'Tap Titans',url:'https://www.crazygames.com/game/tap-titans',icon:'👊'},
+                {id:'w90',name:'Idle Miner',url:'https://www.crazygames.com/game/idle-miner',icon:'⛏️'},
+                {id:'w91',name:'Factory Idle',url:'https://www.crazygames.com/game/factory-idle',icon:'🏭'},
+                {id:'w92',name:'Kittens Game',url:'https://www.crazygames.com/game/kittens-game',icon:'🐱'},
+                {id:'w93',name:'Spaceplan',url:'https://www.crazygames.com/game/spaceplan',icon:'🪐'},
+                {id:'w94',name:'Reactor Idle',url:'https://www.crazygames.com/game/reactor-idle',icon:'⚛️'},
+                {id:'w95',name:'Synergism',url:'https://www.crazygames.com/game/synergism',icon:'🧬'},
+                {id:'w96',name:'NGU Idle',url:'https://www.crazygames.com/game/ngu-idle',icon:'👾'},
+                {id:'w97',name:'Anti-Idle',url:'https://www.crazygames.com/game/anti-idle',icon:'🚫'},
+                {id:'w98',name:'Clicker Heroes',url:'https://www.crazygames.com/game/clicker-heroes',icon:'⚔️'},
+                {id:'w99',name:'Time Clickers',url:'https://www.crazygames.com/game/time-clickers',icon:'⏱️'},
+                {id:'w100',name:'Swarm Simulator',url:'https://www.crazygames.com/game/swarm-simulator',icon:'🐝'}
+            ];
+            const grid = document.getElementById('gamesGrid');
+            const loginInput = document.getElementById('loginInput');
+            const loginBtn = document.getElementById('loginBtn');
+            const logoutBtn = document.getElementById('logoutBtn');
+            const currentUserSpan = document.getElementById('currentUser');
+            const bgColorPicker = document.getElementById('bgColorPicker');
+            const bgFileInput = document.getElementById('bgFileInput');
+            const resetBgBtn = document.getElementById('resetBgBtn');
+            const gameNameInput = document.getElementById('gameNameInput');
+            const gameUrlInput = document.getElementById('gameUrlInput');
+            const gameIconInput = document.getElementById('gameIconInput');
+            const addGameBtn = document.getElementById('addGameBtn');
+            const progressDisplay = document.getElementById('progressDisplay');
+            let currentUser = null, games = [], customBg = null;
+
+            function loadAllData() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) { const data = JSON.parse(raw); currentUser = data.username || null; customBg = data.bg || null; applyBg(customBg); }
+                    else { currentUser = null; customBg = null; resetBgToDefault(); }
+                    const gamesRaw = localStorage.getItem(GAMES_KEY);
+                    if (gamesRaw) { games = JSON.parse(gamesRaw); if (!Array.isArray(games)) games = []; }
+                    else { games = defaultGames.slice(); saveGames(); }
+                } catch(e) { currentUser = null; customBg = null; games = defaultGames.slice(); }
+                updateUI();
+            }
+            function saveUserData() { localStorage.setItem(STORAGE_KEY, JSON.stringify({ username: currentUser, bg: customBg })); }
+            function saveGames() { localStorage.setItem(GAMES_KEY, JSON.stringify(games)); }
+            function applyBg(bg) {
+                const body = document.body;
+                body.classList.remove('custom-bg');
+                body.style.background = '';
+                body.style.backgroundColor = '';
+                if (!bg) { resetBgToDefault(); return; }
+                if (bg.type === 'color') { body.style.background = bg.value; body.style.backgroundColor = bg.value; bgColorPicker.value = bg.value; }
+                else if (bg.type === 'image') { body.style.background = `url('${bg.value}') center/cover fixed`; body.classList.add('custom-bg'); }
+            }
+            function resetBgToDefault() {
+                const body = document.body;
+                body.classList.remove('custom-bg');
+                body.style.background = '#1a1a2e';
+                body.style.backgroundColor = '#1a1a2e';
+                bgColorPicker.value = '#1a1a2e';
+                customBg = { type: 'color', value: '#1a1a2e' };
+                saveUserData();
+            }
+            function escapeHtml(str) { if (!str) return ''; return String(str).replace(/[&<>"]/g, function(m) { if (m === '&') return '&amp;'; if (m === '<') return '&lt;'; if (m === '>') return '&gt;'; if (m === '"') return '&quot;'; return m; }); }
+            function renderGames() {
+                grid.innerHTML = '';
+                if (!games || games.length === 0) { grid.innerHTML = '<p style="grid-column:1/-1;text-align:center;color:#888;padding:40px;">No games. Add one!</p>'; return; }
+                games.forEach(game => {
+                    const card = document.createElement('div');
+                    card.className = 'game-card';
+                    card.innerHTML = `<span class="icon">${game.icon || '🎮'}</span><h3>${escapeHtml(game.name)}</h3><span class="badge">🌐 Web</span>`;
+                    card.addEventListener('click', function() { playGame(game); });
+                    grid.appendChild(card);
+                });
+            }
+            function playGame(game) {
+                if (!game.url) { alert('No URL for this game.'); return; }
+                if (currentUser) {
+                    try {
+                        const log = JSON.parse(localStorage.getItem(LOG_KEY) || '{}');
+                        if (!log[currentUser]) log[currentUser] = [];
+                        log[currentUser].push({ game: game.name, time: Date.now() });
+                        localStorage.setItem(LOG_KEY, JSON.stringify(log));
+                        progressDisplay.textContent = `✅ Played ${game.name}`;
+                        setTimeout(() => { progressDisplay.textContent = '📁 Progress saved'; }, 2000);
+                    } catch(e) {}
+                }
+                window.open(game.url, '_blank');
+            }
+            function updateUI() {
+                if (currentUser) { currentUserSpan.textContent = currentUser; loginInput.value = currentUser; loginBtn.textContent = 'Update'; }
+                else { currentUserSpan.textContent = 'guest'; loginInput.value = ''; loginBtn.textContent = 'Login'; }
+                renderGames();
+                if (customBg && customBg.type === 'color') bgColorPicker.value = customBg.value;
+            }
+            loginBtn.addEventListener('click', function() {
+                const name = loginInput.value.trim();
+                if (!name) { alert('Enter username.'); return; }
+                currentUser = name;
+                saveUserData();
+                updateUI();
+                try {
+                    const log = JSON.parse(localStorage.getItem(LOG_KEY) || '{}');
+                    const userLog = log[currentUser] || [];
+                    progressDisplay.textContent = `👤 ${currentUser} — played: ${userLog.length}`;
+                    setTimeout(() => { progressDisplay.textContent = '📁 Progress saved'; }, 3000);
+                } catch(e) {}
+            });
+            logoutBtn.addEventListener('click', function() {
+                currentUser = null;
+                saveUserData();
+                updateUI();
+                progressDisplay.textContent = '👋 Logged out';
+                setTimeout(() => { progressDisplay.textContent = '📁 Progress saved'; }, 1500);
+            });
+            bgColorPicker.addEventListener('input', function() {
+                const color = this.value;
+                customBg = { type: 'color', value: color };
+                applyBg(customBg);
+                saveUserData();
+            });
+            bgFileInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    const dataUrl = ev.target.result;
+                    customBg = { type: 'image', value: dataUrl };
+                    applyBg(customBg);
+                    saveUserData();
+                    bgFileInput.value = '';
+                };
+                reader.readAsDataURL(file);
+            });
+            resetBgBtn.addEventListener('click', function() {
+                resetBgToDefault();
+                saveUserData();
+                updateUI();
+            });
+            addGameBtn.addEventListener('click', function() {
+                const name = gameNameInput.value.trim();
+                const url = gameUrlInput.value.trim();
+                let icon = gameIconInput.value.trim();
+                if (!name) { alert('Enter name.'); return; }
+                if (!url) { alert('Enter URL.'); return; }
+                if (!icon) icon = '🎮';
+                const id = 'g' + Date.now() + Math.random().toString(36).substr(2, 4);
+                games.push({ id, name, url, icon });
+                saveGames();
+                renderGames();
+                gameNameInput.value = '';
+                gameUrlInput.value = '';
+                gameIconInput.value = '🎮';
+                progressDisplay.textContent = `➕ "${name}" added`;
+                setTimeout(() => { progressDisplay.textContent = '📁 Progress saved'; }, 2000);
+            });
+            [gameNameInput, gameUrlInput, gameIconInput].forEach(inp => {
+                inp.addEventListener('keydown', function(e) { if (e.key === 'Enter') addGameBtn.click(); });
+            });
+            loadAllData();
+            if (!customBg) resetBgToDefault();
+        })();
+    </script>
+</body>
+</html>
